@@ -1,0 +1,15 @@
+{
+  "appId": "com.misfinanzas.app",
+  "appName": "Mis finanzas",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#141414"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
