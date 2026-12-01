@@ -30,6 +30,21 @@ jobs:
           echo "name=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
+      - name: Crear la firma la primera vez
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "::error::Falta el secreto KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions)"; exit 1; fi
+          if [ ! -f android/keystore/misfinanzas-release.jks ]; then
+            mkdir -p android/keystore
+            keytool -genkeypair -keystore android/keystore/misfinanzas-release.jks -alias misfinanzas -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Mis finanzas, O=Edu, C=PY"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add android/keystore/misfinanzas-release.jks
+            git commit -m "Firma de la app [skip ci]"
+            git push
+          fi
+
       - name: Instalar dependencias
         run: npm ci
 
