@@ -259,7 +259,7 @@ const CATS=[
  {id:'ocio',n:'Salidas y ocio',t:'out',ic:'glass'},{id:'edu',n:'Educación y cursos',t:'out',ic:'book'},
  {id:'regalos',n:'Regalos',t:'out',ic:'gift'},{id:'comis',n:'Comisiones del banco',sh:'Comisiones',t:'out',ic:'bank'},
  {id:'chicos',n:'Gastos chicos sin anotar',sh:'Gastos chicos',t:'out',ic:'coins'},{id:'otros',n:'Otros gastos',sh:'Otros',t:'out',ic:'dots'},
- {id:'sueldo',n:'Sueldo',t:'in',ic:'brief'},{id:'extra',n:'Trabajos extra',t:'in',ic:'plus'},
+ {id:'sueldo',n:'Sueldo',t:'in',ic:'brief'},{id:'adel',n:'Adelanto de sueldo',sh:'Adelanto',t:'in',ic:'coins'},{id:'extra',n:'Trabajos extra',t:'in',ic:'plus'},
  {id:'ventas',n:'Ventas',t:'in',ic:'tag'},{id:'otrosin',n:'Otros ingresos',sh:'Otros',t:'in',ic:'dots'}];
 const DEF={v:2,setupDone:false,usd:false,rate:7300,accounts:[],cats:CATS,fixed:[],last:{},
  quick:[{id:'q1',n:'Súper',cat:'super',acc:'cash',ic:'cart'},{id:'q2',n:'Delivery',cat:'comida',acc:'cash',ic:'bag'},{id:'q3',n:'Chatarra',cat:'comida',acc:'cash',ic:'burger',junk:true},{id:'q4',n:'Nafta',cat:'transp',acc:'b1',ic:'fuel'}]};
@@ -275,6 +275,7 @@ function normCfg(v){
  }
  const c=Object.assign(clone(DEF),v);
  c.cats.forEach(x=>{if(!x.ic)x.ic='dots'});
+ if(!c.adelOff&&!c.cats.some(x=>x.id==='adel')){const i=c.cats.findIndex(x=>x.id==='sueldo');c.cats.splice(i<0?c.cats.length:i+1,0,{id:'adel',n:'Adelanto de sueldo',sh:'Adelanto',t:'in',ic:'coins'})}
  return c;
 }
 
@@ -394,7 +395,7 @@ function renderHome(){
  if(!S.cfg.setupDone){renderSetup(el);return}
  const b=balances(),c=cash(),bs=banks(),tot=accs().reduce((a,x)=>a+(b[x.id]||0),0);
  const lb=acc(S.cfg.last.bank)&&acc(S.cfg.last.bank).t==='bank'?S.cfg.last.bank:(bs[0]||{}).id;
- const w=weekInfo(),ym=nowYm(),pend=pendingFixed(ym),inc=sum(ym,'in'),out=sum(ym,'out');
+ const w=weekInfo(),ym=nowYm(),pend=pendingFixed(ym),inc=sum(ym,'in'),out=sum(ym,'out'),adv=M(ym).filter(i=>i.t==='in'&&i.cat==='adel').reduce((a,i)=>a+toGs(i),0);
  const us=usualList();
  const bankCard=bs.length?`<div class="wal bank">
    <div class="row"><span class="nm">${ico('bank')}${bs.length>1?'Bancos':esc(bs[0].n)}</span>${bs.length===1?`<button class="lnk" style="color:var(--bankm)" data-a="contar" data-id="${bs[0].id}">Corregir saldo</button>`:''}</div>
@@ -426,6 +427,7 @@ function renderHome(){
   <div class="card">
    <div class="top"><h2 style="text-transform:capitalize">${mName(ym)}</h2><button class="btn b-ghost" style="min-height:40px" data-a="view" data-v="mes">Ver el mes</button></div>
    <div class="two"><div class="stat"><span class="mut small">Entró</span><b>${gs(inc)}</b></div><div class="stat"><span class="mut small">Salió</span><b class="pk">${gs(out)}</b></div></div>
+   ${adv?`<p class="hint">Adelantos de sueldo: <b class="gold">${gs(adv)}</b> (te los descuentan del sueldo)</p>`:''}
   </div>`;
 }
 
@@ -444,7 +446,7 @@ function renderList(){
 let chartData=[];
 function renderMes(){
  const el=$('#v-mes'),ym=S.ym,mn=mName(ym),inc=sum(ym,'in'),out=sum(ym,'out'),bal=inc-out,prev=addM(ym,-1),pOut=sum(prev,'out');
- const share=inc>0?Math.min(out/inc,1):(out>0?1:0);
+ const share=inc>0?Math.min(out/inc,1):(out>0?1:0),adv=M(ym).filter(i=>i.t==='in'&&i.cat==='adel').reduce((a,i)=>a+toGs(i),0);
  const ex=cats('out').map(c=>({c,v:M(ym).filter(i=>i.t==='out'&&i.cat===c.id).reduce((a,i)=>a+toGs(i),0),b:c.b||0})).filter(x=>x.v>0||x.b>0).sort((a,b)=>b.v-a.v);
  const maxV=Math.max(1,...ex.map(x=>x.v));
  const crow=x=>{let cls='',w,s;if(x.b>0){const r=x.v/x.b;w=Math.min(r,1)*100;cls=r>1?'over':r>=.8?'warn':'';s=r>1?`<b>Te pasaste por ${gs(x.v-x.b)}</b> · tope ${gs(x.b)}`:r>=.8?`<b>Usaste el ${pct(r)} del tope</b> · quedan ${gs(x.b-x.v)}`:`${pct(r)} del tope · quedan ${gs(x.b-x.v)}`}else{w=x.v/maxV*100;s=(out>0?pct(x.v/out)+' del gasto':'')}
@@ -460,6 +462,7 @@ function renderMes(){
   <div class="card">
    <div class="two"><div class="stat"><span class="mut small">Entró</span><b>${gs(inc)}</b></div><div class="stat"><span class="mut small">Salió</span><b class="pk">${gs(out)}</b></div></div>
    <div class="meter"><i style="width:${(share*100).toFixed(1)}%"></i></div>
+   ${adv>0?`<p class="hint" style="color:var(--ink)">Adelantos de sueldo de ${mn}: <b class="gold">${gs(adv)}</b> · te los descuentan del sueldo.</p>`:''}
    <div class="top small mut"><span>${inc>0?(out>inc?`Gastaste ${gs(out-inc)} más de lo que entró`:`Gastaste el ${pct(out/inc)}`):'Sin ingresos anotados'}</span><span>${inc>0&&bal>0?`Ahorrás el ${pct(bal/inc)}`:''}</span></div>
   </div>
   <div class="card"><h2>¿En qué se va?</h2><p class="hint">Los topes por categoría se ponen en Ajustes.</p>${ex.length?ex.map(crow).join(''):'<p class="hint">Sin gastos este mes.</p>'}</div>
@@ -645,6 +648,7 @@ function saveMov(){
  if(F.d>today()){err.textContent='La fecha no puede ser futura.';return}
  const prev=F.id&&F.oldYm?M(F.oldYm).find(x=>x.id===F.id):null;
  const it={id:F.id||uid(),t:F.t,cat:F.cat,amt:v,cur:F.cur,d:F.d,note:F.note.trim(),acc:F.acc,ts:prev&&prev.ts||Date.now()};
+ if(it.cat==='adel'&&!it.note)it.note='Adelanto · '+mName(it.d.slice(0,7));
  if(F.cur==='USD')it.rate=prev&&prev.cur==='USD'&&prev.rate?prev.rate:S.cfg.rate;
  if(F.junk)it.junk=true;if(F.fx)it.fx=F.fx;
  const ym=it.d.slice(0,7),old=F.oldYm,yms=[...new Set([ym,old].filter(Boolean))];
@@ -761,7 +765,7 @@ document.addEventListener('click',e=>{
  else if(a==='pick'){const t=iconTarget;closeSheet();if(!t)return;const o=t.k==='q'?S.cfg.quick.find(x=>x.id===t.id):cat(t.id);if(o){o.ic=b.dataset.ic;saveCfg();render()}}
  else if(a==='qdel'){const qq=S.cfg.quick.find(x=>x.id===id);commit([],true,()=>{S.cfg.quick=S.cfg.quick.filter(x=>x.id!==id)},`Botón ${qq?qq.n:''} quitado`)}
  else if(a==='fxdel')commit([],true,()=>{S.cfg.fixed=S.cfg.fixed.filter(x=>x.id!==id)},'Gasto fijo quitado');
- else if(a==='catdel'){const c=cat(id);if(!c)return;if(cats(c.t).length<=1){toast('Tiene que quedar al menos una');return}commit([],true,()=>{S.cfg.cats=S.cfg.cats.filter(x=>x.id!==id)},'Categoría quitada')}
+ else if(a==='catdel'){const c=cat(id);if(!c)return;if(cats(c.t).length<=1){toast('Tiene que quedar al menos una');return}commit([],true,()=>{S.cfg.cats=S.cfg.cats.filter(x=>x.id!==id);if(id==='adel')S.cfg.adelOff=true},'Categoría quitada')}
  else if(a==='accdel'){const x=acc(id);openSheet({k:'confirm',title:`¿Quitar ${x.n}?`,msg:'La cuenta deja de aparecer y su saldo ya no suma al total. Los movimientos que anotaste quedan en la lista.',ok:'Quitar',fn:()=>commit([],true,()=>{S.cfg.accounts=S.cfg.accounts.filter(y=>y.id!==id)},`${x.n} quitada`)})}
  else if(a==='okconfirm'){const f=F.fn;closeSheet();if(f)f()}
  else if(a==='export')exportar();
