@@ -257,7 +257,7 @@ const CATS=[
  {id:'super',n:'Supermercado',sh:'Súper',t:'out',ic:'cart',food:1},{id:'comida',n:'Restaurantes y delivery',sh:'Delivery y resto',t:'out',ic:'bag',food:1},
  {id:'transp',n:'Transporte y nafta',t:'out',ic:'fuel'},{id:'casa',n:'Vivienda',t:'out',ic:'home'},
  {id:'serv',n:'Servicios',t:'out',ic:'bolt'},{id:'subs',n:'Suscripciones',sh:'Suscripción',t:'out',ic:'play'},
- {id:'ropa',n:'Ropa y calzado',t:'out',ic:'shirt'},{id:'salud',n:'Salud y gimnasio',t:'out',ic:'pill'},
+ {id:'ropa',n:'Ropa y calzado',t:'out',ic:'shirt'},{id:'salud',n:'Salud y farmacia',sh:'Farmacia y salud',t:'out',ic:'pill'},{id:'gym',n:'Gimnasio y deporte',sh:'Gimnasio',t:'out',ic:'ball'},
  {id:'ocio',n:'Salidas y ocio',t:'out',ic:'glass'},{id:'edu',n:'Educación y cursos',t:'out',ic:'book'},
  {id:'regalos',n:'Regalos',t:'out',ic:'gift'},{id:'comis',n:'Comisiones del banco',sh:'Comisiones',t:'out',ic:'bank'},
  {id:'perdido',n:'Préstamos perdidos',t:'out',ic:'user',hide:1},{id:'chicos',n:'Gastos chicos sin anotar',sh:'Gastos chicos',t:'out',ic:'coins'},{id:'otros',n:'Otros gastos',sh:'Otros',t:'out',ic:'dots'},
@@ -277,6 +277,8 @@ function normCfg(v){
  }
  const c=Object.assign(clone(DEF),v);
  c.cats.forEach(x=>{if(!x.ic)x.ic='dots'});
+ {const sa=c.cats.find(x=>x.id==='salud');if(sa&&sa.n==='Salud y gimnasio'){sa.n='Salud y farmacia';sa.sh='Farmacia y salud'}}
+ if(!c.gymOff&&!c.cats.some(x=>x.id==='gym')){const i=c.cats.findIndex(x=>x.id==='salud');c.cats.splice(i<0?c.cats.length:i+1,0,{id:'gym',n:'Gimnasio y deporte',sh:'Gimnasio',t:'out',ic:'ball'})}
  if(!c.cats.some(x=>x.id==='perdido'))c.cats.push({id:'perdido',n:'Préstamos perdidos',t:'out',ic:'user',hide:1});
  if(!c.adelOff&&!c.cats.some(x=>x.id==='adel')){const i=c.cats.findIndex(x=>x.id==='sueldo');c.cats.splice(i<0?c.cats.length:i+1,0,{id:'adel',n:'Adelanto de sueldo',sh:'Adelanto',t:'in',ic:'coins'})}
  return c;
@@ -895,7 +897,7 @@ document.addEventListener('click',e=>{
  else if(a==='pick'){const t=iconTarget;closeSheet();if(!t)return;const o=t.k==='q'?S.cfg.quick.find(x=>x.id===t.id):cat(t.id);if(o){o.ic=b.dataset.ic;saveCfg();render()}}
  else if(a==='qdel'){const qq=S.cfg.quick.find(x=>x.id===id);commit([],true,()=>{S.cfg.quick=S.cfg.quick.filter(x=>x.id!==id)},`Botón ${qq?qq.n:''} quitado`)}
  else if(a==='fxdel')commit([],true,()=>{S.cfg.fixed=S.cfg.fixed.filter(x=>x.id!==id)},'Gasto fijo quitado');
- else if(a==='catdel'){const c=cat(id);if(!c)return;if(cats(c.t).length<=1){toast('Tiene que quedar al menos una');return}commit([],true,()=>{S.cfg.cats=S.cfg.cats.filter(x=>x.id!==id);if(id==='adel')S.cfg.adelOff=true},'Categoría quitada')}
+ else if(a==='catdel'){const c=cat(id);if(!c)return;if(cats(c.t).length<=1){toast('Tiene que quedar al menos una');return}commit([],true,()=>{S.cfg.cats=S.cfg.cats.filter(x=>x.id!==id);if(id==='adel')S.cfg.adelOff=true;if(id==='gym')S.cfg.gymOff=true},'Categoría quitada')}
  else if(a==='accdel'){const x=acc(id);openSheet({k:'confirm',title:`¿Quitar ${x.n}?`,msg:'La cuenta deja de aparecer y su saldo ya no suma al total. Los movimientos que anotaste quedan en la lista.',ok:'Quitar',fn:()=>commit([],true,()=>{S.cfg.accounts=S.cfg.accounts.filter(y=>y.id!==id)},`${x.n} quitada`)})}
  else if(a==='okconfirm'){const f=F.fn;closeSheet();if(f)f()}
  else if(a==='export')exportar();
