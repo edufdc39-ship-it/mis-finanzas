@@ -676,7 +676,8 @@ function paintSheet(){
   const hist=sortD(allItems().filter(i=>i.person===F.pid)).slice(0,5);
   box.innerHTML=`<div class="shd plain"><div class="r"><h2 style="margin:0;font-size:24px">${esc(p.n)}</h2><button class="xb" data-a="close" aria-label="Cerrar">${ico('x',18)}</button></div>
     <div class="small">${pb.owed?`Te debe <b class="gold">${gs(pb.owed)}</b>`:''}${pb.owed&&pb.owe?' · ':''}${pb.owe?`Le debés <b class="pk">${gs(pb.owe)}</b>`:''}${!pb.owed&&!pb.owe?'Están a mano':''}</div>
-    <div class="amtd"><span>Gs.</span>${amtShow()}</div></div>
+    <div class="amtd"><span>Gs.</span>${amtShow()}</div>
+    ${F.act==='loanback'&&pb.owed>0&&amtVal()>pb.owed?`<div class="small" style="margin-top:4px">Sobran <b class="gold">${gs(amtVal()-pb.owed)}</b>: se anotan como ingreso</div>`:''}</div>
    <div class="sbd">
     <div class="seg" style="display:grid;grid-template-columns:repeat(${Math.min(acts.length,2)},minmax(0,1fr))">${acts.map(a=>`<button type="button" class="${F.act===a[0]?'on':''}" data-a="pact" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>
     ${full?`<div class="chips"><button type="button" class="chip ${Number(F.amt)===full?'on':''}" data-a="pall" data-v="${full}">Todo: ${gs(full)}</button></div>`:''}
@@ -782,9 +783,13 @@ function saveLoan(){
 function savePerson(){
  const v=amtVal(),err=$('#p-err'),pb=personBal(F.pid);
  if(!(v>0)){err.textContent='Escribí el monto.';return}
- if(F.act==='loanback'&&v>pb.owed){err.textContent=`Te debe solo ${gs(pb.owed)}.`;return}
+ if(F.act==='loanback'&&v>pb.owed&&!(pb.owed>0)){err.textContent='No te debe nada.';return}
  if(F.act==='repay'&&v>pb.owe){err.textContent=`Le debés solo ${gs(pb.owe)}.`;return}
- const it={id:uid(),t:F.act,amt:v,cur:'PYG',d:today(),acc:F.acc,person:F.pid,cat:F.act,note:'',ts:Date.now()},ym=today().slice(0,7);closeSheet();
+ const extra=F.act==='loanback'&&v>pb.owed?v-pb.owed:0,nm=(person(F.pid)||{n:''}).n;
+ const it={id:uid(),t:F.act,amt:v-extra,cur:'PYG',d:today(),acc:F.acc,person:F.pid,cat:F.act,note:'',ts:Date.now()},ym=today().slice(0,7);
+ const add=[it];if(extra)add.push({id:uid(),t:'in',amt:extra,cur:'PYG',d:today(),acc:F.acc,cat:(cat('otrosin')?'otrosin':(S.cfg.cats.find(c=>c.t==='in'&&!c.hide)||{id:'otrosin'}).id),note:'Redondeo de '+nm,ts:Date.now()+1});
+ closeSheet();
+ if(extra){commit([ym],false,()=>{S.months[ym]=M(ym).concat(add)},'Saldado. Sobraron '+gs(extra)+', anotados como ingreso');return}
  commit([ym],false,()=>{S.months[ym]=M(ym).concat(it)},{loanback:'Anotado: te devolvió '+gs(v),loan:'Préstamo anotado: '+gs(v),repay:'Anotado: le devolviste '+gs(v),borrow:'Anotado: te prestó '+gs(v)}[it.t]||'Anotado');
 }
 function saveGoal(){
