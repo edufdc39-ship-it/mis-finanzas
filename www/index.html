@@ -168,6 +168,7 @@ details.card{display:block}details.card>*+*{margin-top:10px}
 .qgrid .chip svg{flex:none}
 .qgrid .chip span{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .qgrid .chip b,.qgrid .chip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qgrid .chip small .qin{font-style:normal;color:var(--gold);font-weight:700}
 .qgrid .chip small{color:var(--mut,#9a9a9a);font-weight:500;font-size:12px}
 .err{color:var(--pinkt);font-size:14px;margin:0;min-height:0}
 .err:empty{display:none}
@@ -449,7 +450,7 @@ function renderHome(){
    <button class="mover" data-a="mover">${ico('swap',18)}Mover plata</button>
    ${bankCard}
   </div>
-  ${us.length?`<div class="stack" style="gap:8px"><div class="lab">Lo de siempre</div><div class="qgrid">${us.map(q=>`<button class="chip" data-a="quick" data-id="${esc(q.id)}">${ico(q.junk?'burger':q.ic,20)}<span><b>${esc(q.n)}</b><small>${esc((acc(q.acc)||{}).n||'')}</small></span></button>`).join('')}</div></div>`:''}
+  ${us.length?`<div class="stack" style="gap:8px"><div class="lab">Lo de siempre</div><div class="qgrid">${us.map(q=>`<button class="chip" data-a="quick" data-id="${esc(q.id)}">${ico(q.junk?'burger':q.ic,20)}<span><b>${esc(q.n)}</b><small>${(cat(q.cat)||{}).t==='in'?'<i class="qin">+ '+esc((acc(q.acc)||{}).n||'')+'</i>':esc((acc(q.acc)||{}).n||'')}</small></span></button>`).join('')}</div></div>`:''}
   <div class="card">
    <div class="top"><h2>Préstamos</h2><button class="btn b-ghost" style="min-height:40px" data-a="loan">+ Prestar</button></div>
    ${owedT?`<div class="stat"><span class="mut small">Te deben</span><b class="gold">${gs(owedT)}</b></div><div>${owed.map(x=>`<button class="item" data-a="person" data-id="${x.p.id}"><span class="ic">${ico('user',20)}</span><span class="it"><span>${esc(x.p.n)}</span><small>te debe · tocá si te devolvió</small></span><span class="am">${num(x.owed)}</span></button>`).join('')}</div>`:''}
@@ -548,6 +549,7 @@ function renderSet(){
  if(el.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
  const c=S.cfg,b=balances(),outC=cats('out'),inC=cats('in');
  const optC=(sel,t='out')=>cats(t).map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${esc(x.n)}</option>`).join('');
+ const optB=(sel,nw)=>['out','in'].map(t=>`<optgroup label="${t==='out'?'De gasto':'De ingreso'}">${optC(sel,t)}${nw?`<option value="__${t}">＋ Categoría nueva de ${t==='out'?'gasto':'ingreso'}</option>`:''}</optgroup>`).join('');
  const optA=sel=>accs().map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${esc(x.n)}</option>`).join('');
  el.innerHTML=`
   <div class="top"><h1>Ajustes</h1></div>
@@ -561,11 +563,11 @@ function renderSet(){
    <button class="btn b-ghost full" data-a="csv">Copiar todo para Excel</button>
    <p class="hint small">Versión ${VERSION.startsWith('__')?'web':VERSION}</p>
   </div>
-  <div class="card"><h2>Lo de siempre</h2><p class="hint">Tus botones de Inicio. Al tocarlos ponés solo el monto. También aparecen solos los gastos que más repetís.</p>
-   ${c.quick.map(q=>`<div class="set-row"><button class="icb" data-a="icon" data-k="q" data-id="${q.id}" aria-label="Cambiar ícono">${ico(q.ic,20)}</button><input class="grow" data-f="qn" data-id="${q.id}" value="${esc(q.n)}" maxlength="20" aria-label="Nombre del botón"><select class="grow" data-f="qc" data-id="${q.id}" aria-label="Categoría">${optC(q.cat)}</select><select data-f="qa" data-id="${q.id}" aria-label="Cuenta">${optA(q.acc)}</select><button class="x" data-a="qdel" data-id="${q.id}" aria-label="Quitar ${esc(q.n)}">×</button></div>`).join('')||'<p class="hint">No tenés botones.</p>'}
+  <div class="card"><h2>Lo de siempre</h2><p class="hint">Tus botones de Inicio, de gasto o de ingreso (ej: Póker, Venta de apps). Al tocarlos ponés solo el monto. También aparecen solos los gastos que más repetís.</p>
+   ${c.quick.map(q=>`<div class="set-row"><button class="icb" data-a="icon" data-k="q" data-id="${q.id}" aria-label="Cambiar ícono">${ico(q.ic,20)}</button><input class="grow" data-f="qn" data-id="${q.id}" value="${esc(q.n)}" maxlength="20" aria-label="Nombre del botón"><select class="grow" data-f="qc" data-id="${q.id}" aria-label="Categoría">${optB(q.cat)}</select><select data-f="qa" data-id="${q.id}" aria-label="Cuenta">${optA(q.acc)}</select><button class="x" data-a="qdel" data-id="${q.id}" aria-label="Quitar ${esc(q.n)}">×</button></div>`).join('')||'<p class="hint">No tenés botones.</p>'}
    <details class="fold" data-dk="newq"${OPEN.has('newq')?' open':''} style="border-top:1px solid #2a2a2a;padding-top:10px"><summary><span class="lab" style="color:var(--gold)">+ Nuevo botón</span></summary>
    <form class="stack" style="gap:8px;padding-top:8px" data-form="q">
-    <div class="set-row" style="border:0;padding:0"><input class="grow" name="n" placeholder="Ej: Salida con amigos" maxlength="20" aria-label="Nombre del botón nuevo"><select class="grow" name="c" aria-label="Categoría">${optC('ocio')}</select><select name="a" aria-label="Cuenta">${optA((cash()||{}).id)}</select></div>
+    <div class="set-row" style="border:0;padding:0"><input class="grow" name="n" placeholder="Ej: Salida con amigos" maxlength="20" aria-label="Nombre del botón nuevo"><select class="grow" name="c" aria-label="Categoría">${optB('ocio',1)}</select><select name="a" aria-label="Cuenta">${optA((cash()||{}).id)}</select></div>
     <div class="icgrid">${PICK.map(k=>`<button type="button" data-a="newic" data-ic="${k}" class="${k===newIc?'on':''}" aria-label="Ícono ${k}">${ico(k,20)}</button>`).join('')}</div>
     <button class="btn b-gold">Agregar botón</button>
    </form></details>
@@ -867,7 +869,7 @@ document.addEventListener('click',e=>{
  else if(a==='lf'){S.lf=b.dataset.v;$$('#lf button').forEach(x=>x.classList.toggle('on',x===b));renderList()}
  else if(a==='gasto')openMov({t:'out',acc:b.dataset.acc});
  else if(a==='ingreso')openMov({t:'in',acc:b.dataset.acc});
- else if(a==='quick'){const q=usualList().find(x=>x.id===id);if(q)openMov({t:'out',acc:q.acc,cat:q.cat,junk:!!q.junk,note:q.n===catN(q.cat).split(' ')[0]?'':q.n})}
+ else if(a==='quick'){const q=usualList().find(x=>x.id===id);if(q){const qt=(cat(q.cat)||{}).t==='in'?'in':'out';openMov({t:qt,acc:q.acc,cat:q.cat,junk:qt==='out'&&!!q.junk,note:q.n===catN(q.cat).split(' ')[0]||q.n===catN(q.cat)?'':q.n})}}
  else if(a==='mover'){const c=cash(),bk=banks()[0];openSheet({k:'mover',from:(bk||c).id,to:(c||bk).id,amt:'',cur:'PYG',fee:null})}
  else if(a==='contar')openSheet({k:'contar',acc:id,amt:'',cur:'PYG'});
  else if(a==='close')closeSheet();
@@ -940,7 +942,7 @@ document.addEventListener('submit',e=>{
  if(f.dataset.form==='acc'){const n=f.n.value.trim();if(!n){toast('Escribí el nombre de la cuenta');return}
   commit([],true,()=>{S.cfg.accounts.push({id:'a'+uid(),n,t:'bank',open:parseNum(f.v.value,'PYG'),since:today()})},`${n} agregada`);return}
  if(f.dataset.form==='q'){const n=f.n.value.trim();if(!n){toast('Escribí el nombre del botón');return}
-  commit([],true,()=>{S.cfg.quick.push({id:'q'+uid(),n,cat:f.c.value,acc:f.a.value,ic:newIc})},`Botón ${n} agregado`);return}
+  commit([],true,()=>{let c=f.c.value;if(c.startsWith('__')){const nc={id:'c'+uid(),n,t:c.slice(2),b:0,ic:newIc};S.cfg.cats.push(nc);c=nc.id}S.cfg.quick.push({id:'q'+uid(),n,cat:c,acc:f.a.value,ic:newIc});OPEN.delete('newq')},`Botón ${n} agregado`);return}
  if(f.dataset.form==='fx'){const n=f.n.value.trim(),cur=f.u?f.u.value:'PYG',amt=parseNum(f.a.value,cur);if(!n||!(amt>0)){toast('Poné nombre y monto');return}
   commit([],true,()=>{S.cfg.fixed.push({id:'fx'+uid(),n,amt,cur,cat:f.c.value,acc:f.acc.value})},`${n} agregado`);return}
  if(f.dataset.form==='cat'){const n=f.n.value.trim();if(!n){toast('Escribí el nombre');return}
