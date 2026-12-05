@@ -143,9 +143,9 @@ nav.tabs button.on{color:var(--gold);background:var(--s1)}
 .amtd b.ph{opacity:.35}
 .sbd{padding:12px 16px 0;display:flex;flex-direction:column;gap:12px}
 .cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.cg button{min-height:64px;border-radius:14px;border:0;background:var(--s1);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;padding:4px 2px;line-height:1.15;text-align:center}
+.cg button{min-height:64px;border-radius:14px;border:0;background:var(--s1);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(10.5px,3.3vw,12px);font-weight:600;padding:4px 2px;line-height:1.15;text-align:center}
 .cg button svg{color:var(--gold)}
-.cg .cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+.cg .cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal;hyphens:auto;max-width:100%}
 .cg button.on{background:var(--ink);color:var(--bg)}
 .cg button.on svg{color:var(--bg)}
 .junk{min-height:44px;border-radius:22px;border:1.5px dashed var(--pink);background:none;color:var(--pinkt);font-weight:700;font-size:14px;padding:0 16px;align-self:flex-start;display:flex;align-items:center;gap:6px}
@@ -155,6 +155,20 @@ nav.tabs button.on{color:var(--gold);background:var(--s1)}
 .kp button:active{background:var(--s2)}
 .drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px}
 .drow input{width:100%;min-height:44px}
+.dpick{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #3a3a3a;border-radius:12px;background:var(--s1);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden}
+.dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;border:0;padding:0}
+details.card{display:block}details.card>*+*{margin-top:10px}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 6px 4px}
+.fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.fold>summary h2{margin:0}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qgrid .chip{border-radius:14px;padding:8px 12px;min-height:52px;justify-content:flex-start;text-align:left;gap:10px}
+.qgrid .chip svg{flex:none}
+.qgrid .chip span{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.qgrid .chip b,.qgrid .chip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qgrid .chip small{color:var(--mut,#9a9a9a);font-weight:500;font-size:12px}
 .err{color:var(--pinkt);font-size:14px;margin:0;min-height:0}
 .err:empty{display:none}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:12;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:15px}
@@ -205,6 +219,7 @@ const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>dstr(new Date());
+function dlabel(d){if(!d)return 'Elegí fecha';const t=today(),y=new Date();y.setDate(y.getDate()-1);if(d===t)return 'Hoy';if(d===dstr(y))return 'Ayer';const x=new Date(d+'T12:00');return DIA[x.getDay()].slice(0,3)+' '+x.getDate()+' '+MES[x.getMonth()].slice(0,3)}
 const nowYm=()=>today().slice(0,7);
 const addM=(ym,k)=>{let[y,m]=ym.split('-').map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)};
 const mName=ym=>MES[Number(ym.slice(5))-1];
@@ -434,7 +449,7 @@ function renderHome(){
    <button class="mover" data-a="mover">${ico('swap',18)}Mover plata</button>
    ${bankCard}
   </div>
-  ${us.length?`<div class="stack" style="gap:8px"><div class="lab">Lo de siempre</div><div class="chips">${us.map(q=>`<button class="chip" data-a="quick" data-id="${esc(q.id)}">${ico(q.junk?'burger':q.ic,18)}${esc(q.n)} · ${esc((acc(q.acc)||{}).n||'')}</button>`).join('')}</div></div>`:''}
+  ${us.length?`<div class="stack" style="gap:8px"><div class="lab">Lo de siempre</div><div class="qgrid">${us.map(q=>`<button class="chip" data-a="quick" data-id="${esc(q.id)}">${ico(q.junk?'burger':q.ic,20)}<span><b>${esc(q.n)}</b><small>${esc((acc(q.acc)||{}).n||'')}</small></span></button>`).join('')}</div></div>`:''}
   <div class="card">
    <div class="top"><h2>Préstamos</h2><button class="btn b-ghost" style="min-height:40px" data-a="loan">+ Prestar</button></div>
    ${owedT?`<div class="stat"><span class="mut small">Te deben</span><b class="gold">${gs(owedT)}</b></div><div>${owed.map(x=>`<button class="item" data-a="person" data-id="${x.p.id}"><span class="ic">${ico('user',20)}</span><span class="it"><span>${esc(x.p.n)}</span><small>te debe · tocá si te devolvió</small></span><span class="am">${num(x.owed)}</span></button>`).join('')}</div>`:''}
@@ -526,7 +541,8 @@ function drawChart(){
 }
 const ro=new ResizeObserver(()=>drawChart());
 
-let newIc='glass';
+let newIc='glass';const OPEN=new Set();
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.dk;if(k){e.target.open?OPEN.add(k):OPEN.delete(k)}},true);
 function renderSet(){
  const el=$('#v-set');
  if(el.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
@@ -539,35 +555,36 @@ function renderSet(){
    ${accs().map(a=>`<div class="set-row"><span class="icb">${ico(a.t==='cash'?'cash':'bank',20)}</span><input class="grow" data-f="an" data-id="${a.id}" value="${esc(a.n)}" aria-label="Nombre de la cuenta"><b class="nw" style="font-family:'Space Grotesk'">${num(b[a.id]||0)}</b><button class="btn b-ghost" style="min-height:44px" data-a="contar" data-id="${a.id}">${a.t==='cash'?'Contar':'Corregir'}</button>${a.t==='bank'&&banks().length>1?`<button class="x" data-a="accdel" data-id="${a.id}" aria-label="Quitar ${esc(a.n)}">×</button>`:''}</div>`).join('')}
    <form class="set-row" data-form="acc"><input class="grow" name="n" placeholder="Nueva cuenta, ej: ueno" maxlength="20" aria-label="Nombre de la cuenta nueva"><input class="amt" name="v" inputmode="numeric" placeholder="Saldo hoy" aria-label="Saldo de hoy"><button class="btn b-gold">+ Agregar</button></form>
   </div>
-  <div class="card"><h2>Lo de siempre</h2><p class="hint">Tus botones de Inicio. Al tocarlos ponés solo el monto. También aparecen solos los gastos que más repetís.</p>
-   ${c.quick.map(q=>`<div class="set-row"><button class="icb" data-a="icon" data-k="q" data-id="${q.id}" aria-label="Cambiar ícono">${ico(q.ic,20)}</button><input class="grow" data-f="qn" data-id="${q.id}" value="${esc(q.n)}" maxlength="20" aria-label="Nombre del botón"><select class="grow" data-f="qc" data-id="${q.id}" aria-label="Categoría">${optC(q.cat)}</select><select data-f="qa" data-id="${q.id}" aria-label="Cuenta">${optA(q.acc)}</select><button class="x" data-a="qdel" data-id="${q.id}" aria-label="Quitar ${esc(q.n)}">×</button></div>`).join('')||'<p class="hint">No tenés botones.</p>'}
-   <form class="stack" style="gap:8px;border-top:1px solid #2a2a2a;padding-top:10px" data-form="q">
-    <div class="lab">Nuevo botón</div>
-    <div class="set-row" style="border:0;padding:0"><input class="grow" name="n" placeholder="Ej: Salida con amigos" maxlength="20" aria-label="Nombre del botón nuevo"><select class="grow" name="c" aria-label="Categoría">${optC('ocio')}</select><select name="a" aria-label="Cuenta">${optA((cash()||{}).id)}</select></div>
-    <div class="icgrid">${PICK.map(k=>`<button type="button" data-a="newic" data-ic="${k}" class="${k===newIc?'on':''}" aria-label="Ícono ${k}">${ico(k,20)}</button>`).join('')}</div>
-    <button class="btn b-gold">Agregar botón</button>
-   </form>
-  </div>
-  <div class="card"><h2>Suscripciones y gastos fijos</h2><p class="hint">Lo que pagás todos los meses. En "Mes" las anotás con un toque.</p>
-   ${c.fixed.map(f=>`<div class="set-row"><input class="grow" data-f="fxn" data-id="${f.id}" value="${esc(f.n)}" aria-label="Nombre"><input class="amt" data-f="fxa" data-id="${f.id}" inputmode="decimal" value="${f.cur==='USD'?NU.format(f.amt):num(f.amt)}" aria-label="Monto">${c.usd?`<select data-f="fxu" data-id="${f.id}" aria-label="Moneda"><option value="PYG"${f.cur!=='USD'?' selected':''}>Gs.</option><option value="USD"${f.cur==='USD'?' selected':''}>US$</option></select>`:''}<select class="grow" data-f="fxc" data-id="${f.id}" aria-label="Categoría">${optC(f.cat)}</select><select data-f="fxacc" data-id="${f.id}" aria-label="Cuenta">${optA(f.acc)}</select><button class="x" data-a="fxdel" data-id="${f.id}" aria-label="Quitar ${esc(f.n)}">×</button></div>`).join('')||'<p class="hint">Todavía no agregaste ninguno.</p>'}
-   <form class="set-row" data-form="fx"><input class="grow" name="n" placeholder="Ej: Netflix" aria-label="Nombre"><input class="amt" name="a" inputmode="decimal" placeholder="Monto" aria-label="Monto">${c.usd?'<select name="u" aria-label="Moneda"><option value="PYG">Gs.</option><option value="USD">US$</option></select>':''}<select class="grow" name="c" aria-label="Categoría">${optC('subs')}</select><select name="acc" aria-label="Cuenta">${optA((banks()[0]||{}).id)}</select><button class="btn b-gold">+ Agregar</button></form>
-  </div>
-  <div class="card"><h2>Categorías y topes</h2><p class="hint">El tope es lo máximo que querés gastar por mes. 0 = sin tope. Te aviso al llegar al 80%.</p>
-   ${outC.map(x=>`<div class="set-row"><button class="icb" data-a="icon" data-k="c" data-id="${x.id}" aria-label="Cambiar ícono">${ico(x.ic,20)}</button><input class="grow" data-f="cn" data-id="${x.id}" value="${esc(x.n)}" aria-label="Nombre"><input class="amt" data-f="cb" data-id="${x.id}" inputmode="numeric" value="${num(x.b||0)}" aria-label="Tope"><button class="x" data-a="catdel" data-id="${x.id}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}
-   <div class="lab" style="margin-top:6px">De ingreso</div>
-   ${inC.map(x=>`<div class="set-row"><button class="icb" data-a="icon" data-k="c" data-id="${x.id}" aria-label="Cambiar ícono">${ico(x.ic,20)}</button><input class="grow" data-f="cn" data-id="${x.id}" value="${esc(x.n)}" aria-label="Nombre"><button class="x" data-a="catdel" data-id="${x.id}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}
-   <form class="set-row" data-form="cat"><input class="grow" name="n" placeholder="Nueva categoría" aria-label="Nueva categoría"><select name="t" aria-label="Tipo"><option value="out">De gasto</option><option value="in">De ingreso</option></select><button class="btn b-gold">+ Agregar</button></form>
-  </div>
-  <div class="card"><h2>Dólares</h2>
-   <label class="set-row" style="border:0"><input type="checkbox" data-f="usd"${c.usd?' checked':''} style="width:22px;height:22px;min-height:0"> Usar también US$</label>
-   ${c.usd?`<label class="set-row" style="border:0">1 US$ = Gs. <input class="amt" data-f="rate" inputmode="numeric" value="${num(c.rate)}"></label><p class="hint">Cada movimiento en dólares guarda la cotización del día en que lo cargaste.</p>`:''}
-  </div>
   <div class="card"><h2>Respaldo</h2>
    <p class="hint">${S.mode==='db'?'Tus datos se guardan en tu cuenta de Claude y solo vos los ves.':'Tus datos se guardan solo en este celular. Hacé un respaldo de vez en cuando y guardalo en Drive o WhatsApp.'}</p>
    <div class="two"><button class="btn b-gold" data-a="export">Exportar respaldo</button><button class="btn b-ghost" data-a="import">Importar respaldo</button></div>
    <button class="btn b-ghost full" data-a="csv">Copiar todo para Excel</button>
    <p class="hint small">Versión ${VERSION.startsWith('__')?'web':VERSION}</p>
-  </div>`;
+  </div>
+  <div class="card"><h2>Lo de siempre</h2><p class="hint">Tus botones de Inicio. Al tocarlos ponés solo el monto. También aparecen solos los gastos que más repetís.</p>
+   ${c.quick.map(q=>`<div class="set-row"><button class="icb" data-a="icon" data-k="q" data-id="${q.id}" aria-label="Cambiar ícono">${ico(q.ic,20)}</button><input class="grow" data-f="qn" data-id="${q.id}" value="${esc(q.n)}" maxlength="20" aria-label="Nombre del botón"><select class="grow" data-f="qc" data-id="${q.id}" aria-label="Categoría">${optC(q.cat)}</select><select data-f="qa" data-id="${q.id}" aria-label="Cuenta">${optA(q.acc)}</select><button class="x" data-a="qdel" data-id="${q.id}" aria-label="Quitar ${esc(q.n)}">×</button></div>`).join('')||'<p class="hint">No tenés botones.</p>'}
+   <details class="fold" data-dk="newq"${OPEN.has('newq')?' open':''} style="border-top:1px solid #2a2a2a;padding-top:10px"><summary><span class="lab" style="color:var(--gold)">+ Nuevo botón</span></summary>
+   <form class="stack" style="gap:8px;padding-top:8px" data-form="q">
+    <div class="set-row" style="border:0;padding:0"><input class="grow" name="n" placeholder="Ej: Salida con amigos" maxlength="20" aria-label="Nombre del botón nuevo"><select class="grow" name="c" aria-label="Categoría">${optC('ocio')}</select><select name="a" aria-label="Cuenta">${optA((cash()||{}).id)}</select></div>
+    <div class="icgrid">${PICK.map(k=>`<button type="button" data-a="newic" data-ic="${k}" class="${k===newIc?'on':''}" aria-label="Ícono ${k}">${ico(k,20)}</button>`).join('')}</div>
+    <button class="btn b-gold">Agregar botón</button>
+   </form></details>
+  </div>
+  <div class="card"><h2>Suscripciones y gastos fijos</h2><p class="hint">Lo que pagás todos los meses. En "Mes" las anotás con un toque.</p>
+   ${c.fixed.map(f=>`<div class="set-row"><input class="grow" data-f="fxn" data-id="${f.id}" value="${esc(f.n)}" aria-label="Nombre"><input class="amt" data-f="fxa" data-id="${f.id}" inputmode="decimal" value="${f.cur==='USD'?NU.format(f.amt):num(f.amt)}" aria-label="Monto">${c.usd?`<select data-f="fxu" data-id="${f.id}" aria-label="Moneda"><option value="PYG"${f.cur!=='USD'?' selected':''}>Gs.</option><option value="USD"${f.cur==='USD'?' selected':''}>US$</option></select>`:''}<select class="grow" data-f="fxc" data-id="${f.id}" aria-label="Categoría">${optC(f.cat)}</select><select data-f="fxacc" data-id="${f.id}" aria-label="Cuenta">${optA(f.acc)}</select><button class="x" data-a="fxdel" data-id="${f.id}" aria-label="Quitar ${esc(f.n)}">×</button></div>`).join('')||'<p class="hint">Todavía no agregaste ninguno.</p>'}
+   <form class="set-row" data-form="fx"><input class="grow" name="n" placeholder="Ej: Netflix" aria-label="Nombre"><input class="amt" name="a" inputmode="decimal" placeholder="Monto" aria-label="Monto">${c.usd?'<select name="u" aria-label="Moneda"><option value="PYG">Gs.</option><option value="USD">US$</option></select>':''}<select class="grow" name="c" aria-label="Categoría">${optC('subs')}</select><select name="acc" aria-label="Cuenta">${optA((banks()[0]||{}).id)}</select><button class="btn b-gold">+ Agregar</button></form>
+  </div>
+  <details class="card fold" data-dk="cats"${OPEN.has('cats')?' open':''}><summary><h2>Categorías y topes</h2></summary><p class="hint">El tope es lo máximo que querés gastar por mes. 0 = sin tope. En Mes la barra se pone amarilla al 80% y roja si te pasás.</p>
+   ${outC.map(x=>`<div class="set-row"><button class="icb" data-a="icon" data-k="c" data-id="${x.id}" aria-label="Cambiar ícono">${ico(x.ic,20)}</button><input class="grow" data-f="cn" data-id="${x.id}" value="${esc(x.n)}" aria-label="Nombre"><input class="amt" data-f="cb" data-id="${x.id}" inputmode="numeric" value="${num(x.b||0)}" aria-label="Tope"><button class="x" data-a="catdel" data-id="${x.id}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}
+   <div class="lab" style="margin-top:6px">De ingreso</div>
+   ${inC.map(x=>`<div class="set-row"><button class="icb" data-a="icon" data-k="c" data-id="${x.id}" aria-label="Cambiar ícono">${ico(x.ic,20)}</button><input class="grow" data-f="cn" data-id="${x.id}" value="${esc(x.n)}" aria-label="Nombre"><button class="x" data-a="catdel" data-id="${x.id}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}
+   <form class="set-row" data-form="cat"><input class="grow" name="n" placeholder="Nueva categoría" aria-label="Nueva categoría"><select name="t" aria-label="Tipo"><option value="out">De gasto</option><option value="in">De ingreso</option></select><button class="btn b-gold">+ Agregar</button></form>
+  </details>
+  <div class="card"><h2>Dólares</h2>
+   <label class="set-row" style="border:0"><input type="checkbox" data-f="usd"${c.usd?' checked':''} style="width:22px;height:22px;min-height:0"> Usar también US$</label>
+   ${c.usd?`<label class="set-row" style="border:0">1 US$ = Gs. <input class="amt" data-f="rate" inputmode="numeric" value="${num(c.rate)}"></label><p class="hint">Cada movimiento en dólares guarda la cotización del día en que lo cargaste.</p>`:''}
+  </div>
+`;
 }
 
 function render(){
@@ -615,7 +632,7 @@ function paintSheet(){
     ${accChips(F.acc,'macc')}
     <div class="cg">${show.map(c=>`<button type="button" class="${c.id===F.cat?'on':''}" data-a="mcat" data-id="${c.id}">${ico(c.ic,22)}<span class="cl">${esc(c.sh||c.n)}</span></button>`).join('')}${!F.more&&cs.length>7?`<button type="button" data-a="morecats">${ico('dots',22)}<span>Más</span></button>`:''}</div>
     ${F.t==='out'&&isFood(F.cat)?`<button type="button" class="junk ${F.junk?'on':''}" data-a="junk" aria-pressed="${F.junk}">${ico('burger',18)}${F.junk?'Chatarra ✓':'¿Fue chatarra?'}</button>`:''}
-    <div class="drow"><input type="date" id="m-d" value="${F.d}" aria-label="Fecha"><input id="m-n" value="${esc(F.note)}" placeholder="Nota (opcional)" maxlength="60" aria-label="Nota"></div>
+    <div class="drow"><label class="dpick"><span>${dlabel(F.d)}</span><input type="date" id="m-d" value="${F.d}" aria-label="Fecha"></label><input id="m-n" value="${esc(F.note)}" placeholder="Nota (opcional)" maxlength="60" aria-label="Nota"></div>
     ${keypad()}
     <p class="err" id="m-err"></p>
     <button class="btn b-gold full" style="min-height:54px;font-size:17px" data-a="savemov">${F.id?'Guardar cambios':'Guardar'}</button>
@@ -910,6 +927,7 @@ document.addEventListener('click',e=>{
  else if(a==='csv'){const t=csv();if(!navigator.clipboard){toast('Este navegador no deja copiar');return}navigator.clipboard.writeText(t).then(()=>toast('Copiado. Pegalo en Excel'),()=>toast('No se pudo copiar'))}
 });
 $('#lq').addEventListener('input',renderList);
+document.addEventListener('change',e=>{if(e.target.id==='m-d'&&F){readMovInputs();const s=e.target.parentNode.querySelector('span');if(s)s.textContent=dlabel(F.d)}});
 $('#fimp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importar(f)});
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('#su-cash,#su-bank,[name=v],#mv-fee,#gn-t')){const d=t.value.replace(/\D/g,'').replace(/^0+/,'');t.value=d?num(Number(d)):''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
