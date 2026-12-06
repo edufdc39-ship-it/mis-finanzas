@@ -325,9 +325,10 @@ function personBal(pid){let owed=0,owe=0;allItems().forEach(i=>{if(i.person!==pi
  if(i.t==='loan')owed+=v;else if(i.t==='loanback')owed-=v;else if(i.t==='out'&&i.cat==='perdido')owed-=v;else if(i.t==='borrow')owe+=v;else if(i.t==='repay')owe-=v});
  return {owed:Math.max(0,Math.round(owed)),owe:Math.max(0,Math.round(owe))}}
 function goalBal(gid){return allItems().reduce((a,i)=>i.goal!==gid?a:i.t==='save'?a+toGs(i):i.t==='unsave'?a-toGs(i):a,0)}
-function balances(){
+function balances(skip){
  const b={};accs().forEach(a=>b[a.id]=a.open||0);
  allItems().forEach(i=>{
+  if(skip&&i.id===skip)return;
   const v=toGs(i),f=acc(i.acc);
   if(i.t==='mv'){if(f&&i.d>=f.since)b[f.id]-=v;const t=acc(i.to);if(t&&i.d>=t.since)b[t.id]+=v;return}
   const sg=SIGN[i.t];if(sg&&f&&i.d>=f.since)b[f.id]+=sg*v;
@@ -628,7 +629,7 @@ function paintSheet(){
    <div class="shd ${cl}">
     <div class="r"><div class="seg">${['out','in'].map(t=>`<button type="button" class="${F.t===t?'on':''}" data-a="tt" data-t="${t}">${t==='out'?'Gasto':'Ingreso'}</button>`).join('')}</div>${S.cfg.usd?`<div class="seg">${['PYG','USD'].map(c=>`<button type="button" class="${F.cur===c?'on':''}" data-a="cur" data-c="${c}">${c==='PYG'?'Gs.':'US$'}</button>`).join('')}</div>`:''}<button class="xb" data-a="close" aria-label="Cerrar">${ico('x',18)}</button></div>
     <div class="amtd"><span>${F.cur==='USD'?'US$':'Gs.'}</span>${amtShow()}</div>
-    <div class="small">${esc(a.n||'')}: ${F.id?gs(bal):`tenés ${gs(bal)} · <b>${F.t==='out'?'te quedan':'vas a tener'} ${gs(after)}</b>`}${la?` · la última vez: ${money(la)}`:''}</div>
+    <div class="small">${esc(a.n||'')}: ${F.id?gs(bal):`tenés ${gs(bal)} · <b>${F.t==='out'&&a.t==='cash'&&after<0?'no te alcanza el efectivo':(F.t==='out'?'te quedan':'vas a tener')+' '+gs(after)}</b>`}${la?` · la última vez: ${money(la)}`:''}</div>
    </div>
    <div class="sbd">
     ${accChips(F.acc,'macc')}
@@ -745,6 +746,13 @@ function keyPress(k){
 }
 function readMovInputs(){if(!F)return;const d=$('#m-d'),n=$('#m-n'),l=$('#ln-new');if(d)F.d=d.value||F.d;if(n)F.note=n.value;if(l)F.newName=l.value}
 
+// el efectivo no puede quedar en negativo: si no alcanza, seguro fue con otra cuenta
+function cashErr(accId,amt,skip){
+ const a=acc(accId);if(!a||a.t!=='cash')return '';
+ const have=balances(skip)[a.id]||0;if(amt<=have)return '';
+ if(have<0)return `Tu efectivo figura en ${gs(have)}, y eso no puede ser. Si este gasto fue con tarjeta, elegí el banco. Si no, tocá Contar billetera en Inicio para corregir el efectivo.`;
+ return `En efectivo tenés ${gs(have)}. Si fue con tarjeta, elegí el banco. Si de verdad tenés más, tocá Contar billetera en Inicio.`;
+}
 function saveMov(){
  readMovInputs();const v=amtVal(),err=$('#m-err');
  if(!(v>0)){err.textContent='Escribí el monto con el teclado.';return}
@@ -752,6 +760,7 @@ function saveMov(){
  if(!F.d){err.textContent='Elegí una fecha.';return}
  if(F.d>today()){err.textContent='La fecha no puede ser futura.';return}
  const prev=F.id&&F.oldYm?M(F.oldYm).find(x=>x.id===F.id):null;
+ if(F.t==='out'){const ce=cashErr(F.acc,toGs({amt:v,cur:F.cur,rate:F.cur==='USD'?(prev&&prev.rate||S.cfg.rate):0}),F.id);if(ce){err.textContent=ce;return}}
  const it={id:F.id||uid(),t:F.t,cat:F.cat,amt:v,cur:F.cur,d:F.d,note:F.note.trim(),acc:F.acc,ts:prev&&prev.ts||Date.now()};
  if(it.cat==='adel'&&!it.note)it.note='Adelanto · '+mName(it.d.slice(0,7));
  if(F.cur==='USD')it.rate=prev&&prev.cur==='USD'&&prev.rate?prev.rate:S.cfg.rate;
@@ -771,6 +780,7 @@ function saveMv(){
  if(F.from===F.to){err.textContent='Elegí dos cuentas distintas.';return}
  const fi=$('#mv-fee'),fee=fi?parseNum(fi.value,'PYG'):0;
  const prev=F.id?M(F.oldYm).find(x=>x.id===F.id):null;
+ {const ce=cashErr(F.from,v+fee,F.id);if(ce){err.textContent=ce.replace(/ Si fue con tarjeta, elegí el banco\.| Si este gasto fue con tarjeta, elegí el banco\./,'');return}}
  const d=prev?prev.d:today(),ym=d.slice(0,7);
  const mv={id:F.id||uid(),t:'mv',amt:v,cur:'PYG',d,acc:F.from,to:F.to,cat:'mv',note:'',ts:prev&&prev.ts||Date.now()};
  const fa=acc(F.from);const lab=fa&&fa.t==='bank'&&acc(F.to).t==='cash'?'Efectivizaste':fa&&fa.t==='cash'?'Depositaste':'Transferiste';
@@ -793,6 +803,7 @@ function saveLoan(){
  if(!(v>0)){err.textContent='Escribí el monto.';return}
  let pid=nm?null:F.pid;
  if(!pid&&!nm){err.textContent='Elegí o escribí un nombre.';return}
+ if(F.dir==='out'){const ce=cashErr(F.acc,v);if(ce){err.textContent=ce;return}}
  const t=F.dir==='out'?'loan':'borrow',a=F.acc;closeSheet();
  commit([today().slice(0,7)],true,()=>{
   if(!pid){const ex=(S.cfg.people||[]).find(p=>p.n.toLowerCase()===nm.toLowerCase());if(ex)pid=ex.id;else{pid='p'+uid();S.cfg.people=(S.cfg.people||[]).concat({id:pid,n:nm})}}
@@ -804,6 +815,7 @@ function savePerson(){
  if(!(v>0)){err.textContent='Escribí el monto.';return}
  if(F.act==='loanback'&&v>pb.owed&&!(pb.owed>0)){err.textContent='No te debe nada.';return}
  if(F.act==='repay'&&v>pb.owe){err.textContent=`Le debés solo ${gs(pb.owe)}.`;return}
+ if(F.act==='repay'||F.act==='loan'){const ce=cashErr(F.acc,v);if(ce){err.textContent=ce;return}}
  const extra=F.act==='loanback'&&v>pb.owed?v-pb.owed:0,nm=(person(F.pid)||{n:''}).n;
  const it={id:uid(),t:F.act,amt:v-extra,cur:'PYG',d:today(),acc:F.acc,person:F.pid,cat:F.act,note:'',ts:Date.now()},ym=today().slice(0,7);
  const add=[it];if(extra)add.push({id:uid(),t:'in',amt:extra,cur:'PYG',d:today(),acc:F.acc,cat:(cat('otrosin')?'otrosin':(S.cfg.cats.find(c=>c.t==='in'&&!c.hide)||{id:'otrosin'}).id),note:'Redondeo de '+nm,ts:Date.now()+1});
@@ -815,6 +827,7 @@ function saveGoal(){
  const v=amtVal(),err=$('#g-err'),have=goalBal(F.gid);
  if(!(v>0)){err.textContent='Escribí el monto.';return}
  if(F.act==='unsave'&&v>have){err.textContent=`En la meta hay ${gs(have)}.`;return}
+ if(F.act==='save'){const ce=cashErr(F.acc,v);if(ce){err.textContent=ce;return}}
  const g=goal(F.gid),it={id:uid(),t:F.act,amt:v,cur:'PYG',d:today(),acc:F.acc,goal:F.gid,cat:F.act,note:'',ts:Date.now()},ym=today().slice(0,7);closeSheet();
  commit([ym],false,()=>{S.months[ym]=M(ym).concat(it)},(F&&F.act||it.t)==='save'?`Pusiste ${gs(v)} en ${g.n}`:`Sacaste ${gs(v)} de ${g.n}`);
 }
