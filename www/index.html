@@ -230,6 +230,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const num=n=>NF.format(Math.round(n));
 const gs=n=>'Gs. '+num(n);
 const pct=n=>Math.round(n*100)+'%';
+const parseUsd=v=>{let s=String(v).trim().replace(/[^\d.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(!/^\d+\.\d{1,2}$/.test(s))s=s.replace(/\./g,'');return Math.round((Number(s)||0)*100)/100};
 const parseNum=(v,cur)=>cur==='USD'?Number(String(v).replace(/\./g,'').replace(',','.'))||0:Number(String(v).replace(/\D/g,''))||0;
 const short=(n,w)=>{const a=Math.abs(n),s=n<0?'−':'+';if(a>=1e6)return s+(a/1e6).toLocaleString('es-PY',{maximumFractionDigits:1})+'M';if(a>=1e3)return s+Math.round(a/1e3)+(w?' mil':'k');return s+Math.round(a)};
 
@@ -519,8 +520,9 @@ function renderMes(){
   </div>
   <div class="card"><h2>Suscripciones y gastos fijos</h2>
    ${fl.length?`<div class="two"><div class="stat"><span class="mut small">Por mes</span><b>${gs(perM)}</b></div><div class="stat"><span class="mut small">Por año</span><b class="pk">${gs(perM*12)}</b></div></div>
+   ${(()=>{const u=fxr.filter(x=>x.f.usd&&x.f.cur!=='USD');if(!u.length)return '';const tu=u.reduce((a,x)=>a+x.f.usd,0),pd=u.filter(x=>x.cur&&x.cur.cur!=='USD'),pu=pd.reduce((a,x)=>a+(x.cur.usd||x.f.usd),0),pg=pd.reduce((a,x)=>a+toGs(x.cur),0);return `<p class="hint">En dólares: <b>US$ ${NU.format(tu)}</b> por mes${pu>0?` · este mes te cobraron ≈ ${gs(Math.round(pg/pu))} por dólar`:''}.</p>`})()}
    <p class="hint">Tocá una para anotar lo que te debitaron.</p>
-   <div>${fxr.map(x=>`<button class="item" data-a="fxrow" data-id="${esc(x.f.id)}"><span class="ic">${ico(catIc(x.f.cat),20)}</span><span class="it"><span>${esc(x.f.n)}</span><small class="${x.cur?'':'pk'}">${x.cur?'Anotado':'Pendiente · tocá para anotar'}</small></span><span class="am ${x.cur?'out':'mv'}">${x.cur?'−'+money(x.cur):'≈ '+num(x.v)}</span></button>`).join('')}</div>
+   <div>${fxr.map(x=>`<button class="item" data-a="fxrow" data-id="${esc(x.f.id)}"><span class="ic">${ico(catIc(x.f.cat),20)}</span><span class="it"><span>${esc(x.f.n)}</span><small class="${x.cur?'':'pk'}">${x.f.usd&&x.f.cur!=='USD'?`US$ ${NU.format(x.f.usd)} · `:''}${x.cur?'Anotado':'Pendiente · tocá para anotar'}</small></span><span class="am ${x.cur?'out':'mv'}">${x.cur?'−'+money(x.cur):'≈ '+num(x.v)}</span></button>`).join('')}</div>
    ${pend.length>1?`<button class="btn b-ghost full" data-a="loadfx">Anotar las ${pend.length} pendientes de una vez</button>`:''}`
    :'<p class="hint">Agregá en Ajustes lo que pagás todos los meses (Netflix, Amazon Prime, gimnasio) y anotalo con un toque.</p><button class="btn b-ghost" data-a="view" data-v="set">Ir a Ajustes</button>'}
   </div>
@@ -573,9 +575,9 @@ function renderSet(){
     <button class="btn b-gold">Agregar botón</button>
    </form></details>
   </div>
-  <div class="card"><h2>Suscripciones y gastos fijos</h2><p class="hint">Lo que pagás todos los meses. En "Mes" las anotás con un toque.</p>
-   ${c.fixed.map(f=>`<div class="set-row"><input class="grow" data-f="fxn" data-id="${f.id}" value="${esc(f.n)}" aria-label="Nombre"><input class="amt" data-f="fxa" data-id="${f.id}" inputmode="decimal" value="${f.cur==='USD'?NU.format(f.amt):num(f.amt)}" aria-label="Monto">${c.usd?`<select data-f="fxu" data-id="${f.id}" aria-label="Moneda"><option value="PYG"${f.cur!=='USD'?' selected':''}>Gs.</option><option value="USD"${f.cur==='USD'?' selected':''}>US$</option></select>`:''}<select class="grow" data-f="fxc" data-id="${f.id}" aria-label="Categoría">${optC(f.cat)}</select><select data-f="fxacc" data-id="${f.id}" aria-label="Cuenta">${optA(f.acc)}</select><button class="x" data-a="fxdel" data-id="${f.id}" aria-label="Quitar ${esc(f.n)}">×</button></div>`).join('')||'<p class="hint">Todavía no agregaste ninguno.</p>'}
-   <form class="set-row" data-form="fx"><input class="grow" name="n" placeholder="Ej: Netflix" aria-label="Nombre"><input class="amt" name="a" inputmode="decimal" placeholder="Monto" aria-label="Monto">${c.usd?'<select name="u" aria-label="Moneda"><option value="PYG">Gs.</option><option value="USD">US$</option></select>':''}<select class="grow" name="c" aria-label="Categoría">${optC('subs')}</select><select name="acc" aria-label="Cuenta">${optA((banks()[0]||{}).id)}</select><button class="btn b-gold">+ Agregar</button></form>
+  <div class="card"><h2>Suscripciones y gastos fijos</h2><p class="hint">Lo que pagás todos los meses. En "Mes" las anotás con un toque. Si la cobran en dólares (ej: Netflix US$ 7,99), poné el precio en US$ y el monto en Gs. que te suele debitar: cada mes corregís los guaraníes.</p>
+   ${c.fixed.map(f=>`<div class="set-row"><input class="grow" data-f="fxn" data-id="${f.id}" value="${esc(f.n)}" aria-label="Nombre"><input class="amt" data-f="fxa" data-id="${f.id}" inputmode="decimal" value="${f.cur==='USD'?NU.format(f.amt):num(f.amt)}" aria-label="Monto">${f.cur!=='USD'?`<input class="amt" data-f="fxd" data-id="${f.id}" inputmode="decimal" placeholder="US$ (opc.)" value="${f.usd?'US$ '+NU.format(f.usd):''}" aria-label="Precio en dólares (opcional)">`:''}${c.usd?`<select data-f="fxu" data-id="${f.id}" aria-label="Moneda"><option value="PYG"${f.cur!=='USD'?' selected':''}>Gs.</option><option value="USD"${f.cur==='USD'?' selected':''}>US$</option></select>`:''}<select class="grow" data-f="fxc" data-id="${f.id}" aria-label="Categoría">${optC(f.cat)}</select><select data-f="fxacc" data-id="${f.id}" aria-label="Cuenta">${optA(f.acc)}</select><button class="x" data-a="fxdel" data-id="${f.id}" aria-label="Quitar ${esc(f.n)}">×</button></div>`).join('')||'<p class="hint">Todavía no agregaste ninguno.</p>'}
+   <form class="set-row" data-form="fx"><input class="grow" name="n" placeholder="Ej: Netflix" aria-label="Nombre"><input class="amt" name="a" inputmode="decimal" placeholder="Monto Gs." aria-label="Monto en guaraníes"><input class="amt" name="d" inputmode="decimal" placeholder="US$ (opc.)" aria-label="Precio en dólares (opcional)">${c.usd?'<select name="u" aria-label="Moneda"><option value="PYG">Gs.</option><option value="USD">US$</option></select>':''}<select class="grow" name="c" aria-label="Categoría">${optC('subs')}</select><select name="acc" aria-label="Cuenta">${optA((banks()[0]||{}).id)}</select><button class="btn b-gold">+ Agregar</button></form>
   </div>
   <details class="card fold" data-dk="cats"${OPEN.has('cats')?' open':''}><summary><h2>Categorías y topes</h2></summary><p class="hint">El tope es lo máximo que querés gastar por mes. 0 = sin tope. En Mes la barra se pone amarilla al 80% y roja si te pasás.</p>
    ${outC.map(x=>`<div class="set-row"><button class="icb" data-a="icon" data-k="c" data-id="${x.id}" aria-label="Cambiar ícono">${ico(x.ic,20)}</button><input class="grow" data-f="cn" data-id="${x.id}" value="${esc(x.n)}" aria-label="Nombre"><input class="amt" data-f="cb" data-id="${x.id}" inputmode="numeric" value="${num(x.b||0)}" aria-label="Tope"><button class="x" data-a="catdel" data-id="${x.id}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}
@@ -629,6 +631,7 @@ function paintSheet(){
    <div class="shd ${cl}">
     <div class="r"><div class="seg">${['out','in'].map(t=>`<button type="button" class="${F.t===t?'on':''}" data-a="tt" data-t="${t}">${t==='out'?'Gasto':'Ingreso'}</button>`).join('')}</div>${S.cfg.usd?`<div class="seg">${['PYG','USD'].map(c=>`<button type="button" class="${F.cur===c?'on':''}" data-a="cur" data-c="${c}">${c==='PYG'?'Gs.':'US$'}</button>`).join('')}</div>`:''}<button class="xb" data-a="close" aria-label="Cerrar">${ico('x',18)}</button></div>
     <div class="amtd"><span>${F.cur==='USD'?'US$':'Gs.'}</span>${amtShow()}</div>
+    ${(()=>{const fx=F.fx&&F.cur!=='USD'&&S.cfg.fixed.find(x=>x.id===F.fx);return fx&&fx.usd?`<div class="small"><b>${esc(fx.n)} · US$ ${NU.format(fx.usd)}</b>${gv>0?` · ≈ ${gs(Math.round(gv/fx.usd))} por dólar`:''}</div>`:''})()}
     <div class="small">${esc(a.n||'')}: ${F.id?gs(bal):`tenés ${gs(bal)} · <b>${F.t==='out'&&a.t==='cash'&&after<0?'no te alcanza el efectivo':(F.t==='out'?'te quedan':'vas a tener')+' '+gs(after)}</b>`}${la?` · la última vez: ${money(la)}`:''}</div>
    </div>
    <div class="sbd">
@@ -764,7 +767,7 @@ function saveMov(){
  const it={id:F.id||uid(),t:F.t,cat:F.cat,amt:v,cur:F.cur,d:F.d,note:F.note.trim(),acc:F.acc,ts:prev&&prev.ts||Date.now()};
  if(it.cat==='adel'&&!it.note)it.note='Adelanto · '+mName(it.d.slice(0,7));
  if(F.cur==='USD')it.rate=prev&&prev.cur==='USD'&&prev.rate?prev.rate:S.cfg.rate;
- if(F.junk)it.junk=true;if(F.fx)it.fx=F.fx;
+ if(F.junk)it.junk=true;if(F.fx){it.fx=F.fx;const fxo=S.cfg.fixed.find(x=>x.id===F.fx);if(fxo&&fxo.usd&&it.cur!=='USD')it.usd=fxo.usd}
  const ym=it.d.slice(0,7),old=F.oldYm,yms=[...new Set([ym,old].filter(Boolean))];
  const fxId=F.fx,isEdit=!!F.id,t=F.t;closeSheet();
  commit(yms,true,()=>{
@@ -957,7 +960,8 @@ document.addEventListener('submit',e=>{
  if(f.dataset.form==='q'){const n=f.n.value.trim();if(!n){toast('Escribí el nombre del botón');return}
   commit([],true,()=>{let c=f.c.value;if(c.startsWith('__')){const nc={id:'c'+uid(),n,t:c.slice(2),b:0,ic:newIc};S.cfg.cats.push(nc);c=nc.id}S.cfg.quick.push({id:'q'+uid(),n,cat:c,acc:f.a.value,ic:newIc});OPEN.delete('newq')},`Botón ${n} agregado`);return}
  if(f.dataset.form==='fx'){const n=f.n.value.trim(),cur=f.u?f.u.value:'PYG',amt=parseNum(f.a.value,cur);if(!n||!(amt>0)){toast('Poné nombre y monto');return}
-  commit([],true,()=>{S.cfg.fixed.push({id:'fx'+uid(),n,amt,cur,cat:f.c.value,acc:f.acc.value})},`${n} agregado`);return}
+  const usd=cur==='USD'?0:parseUsd(f.d.value);
+  commit([],true,()=>{const o={id:'fx'+uid(),n,amt,cur,cat:f.c.value,acc:f.acc.value};if(usd>0)o.usd=usd;S.cfg.fixed.push(o)},`${n} agregado`);return}
  if(f.dataset.form==='cat'){const n=f.n.value.trim();if(!n){toast('Escribí el nombre');return}
   commit([],true,()=>{S.cfg.cats.push({id:'c'+uid(),n,t:f.t.value,b:0,ic:'dots'})},`${n} agregada`);return}
 });
@@ -973,6 +977,7 @@ document.addEventListener('change',e=>{
  else if(k==='fxa'&&fx){const v=parseNum(el.value,fx.cur);if(v>0)fx.amt=v}
  else if(k==='fxc'&&fx)fx.cat=el.value;
  else if(k==='fxu'&&fx)fx.cur=el.value;
+ else if(k==='fxd'&&fx){const v=parseUsd(el.value);if(v>0)fx.usd=v;else delete fx.usd}
  else if(k==='fxacc'&&fx)fx.acc=el.value;
  else if(k==='qn'&&qq){const v=el.value.trim();if(v)qq.n=v}
  else if(k==='qc'&&qq)qq.cat=el.value;
