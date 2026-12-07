@@ -163,6 +163,9 @@ details.card{display:block}details.card>*+*{margin-top:10px}
 .fold>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 6px 4px}
 .fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .fold>summary h2{margin:0}
+.crow[data-a=catdet]{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.crow .chev{font-style:normal;color:var(--mut);margin-left:6px;font-weight:400}
+.ic.dday{flex-direction:column;line-height:1;gap:1px}.ic.dday b{font-size:15px}.ic.dday small{font-size:10px;color:var(--mut);text-transform:capitalize}
 .qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .qgrid .chip{border-radius:14px;padding:8px 12px;min-height:52px;justify-content:flex-start;text-align:left;gap:10px}
 .qgrid .chip svg{flex:none}
@@ -498,7 +501,7 @@ function renderMes(){
  const ex=cats('out').map(c=>({c,v:M(ym).filter(i=>i.t==='out'&&i.cat===c.id).reduce((a,i)=>a+toGs(i),0),b:c.b||0})).filter(x=>x.v>0||x.b>0).sort((a,b)=>b.v-a.v);
  const maxV=Math.max(1,...ex.map(x=>x.v));
  const crow=x=>{let cls='',w,s;if(x.b>0){const r=x.v/x.b;w=Math.min(r,1)*100;cls=r>1?'over':r>=.8?'warn':'';s=r>1?`<b>Te pasaste por ${gs(x.v-x.b)}</b> · tope ${gs(x.b)}`:r>=.8?`<b>Usaste el ${pct(r)} del tope</b> · quedan ${gs(x.b-x.v)}`:`${pct(r)} del tope · quedan ${gs(x.b-x.v)}`}else{w=x.v/maxV*100;s=(out>0?pct(x.v/out)+' del gasto':'')}
-  return `<div class="crow ${cls}"><div class="t"><span>${esc(x.c.n)}</span><b>${num(x.v)}</b></div><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="s">${s}</div></div>`};
+  return x.v>0?`<button class="crow ${cls}" data-a="catdet" data-id="${esc(x.c.id)}"><div class="t"><span>${esc(x.c.n)}</span><b>${num(x.v)}<i class="chev">›</i></b></div><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="s">${s}</div></button>`:`<div class="crow ${cls}"><div class="t"><span>${esc(x.c.n)}</span><b>${num(x.v)}</b></div><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="s">${s}</div></div>`};
  const junk=M(ym).filter(i=>i.t==='out'&&i.junk),jv=junk.reduce((a,i)=>a+toGs(i),0),jp=M(prev).filter(i=>i.t==='out'&&i.junk),jpv=jp.reduce((a,i)=>a+toGs(i),0);
  const fl=S.cfg.fixed,pend=pendingFixed(ym),mI=M(ym);
  const lastFx=f=>sortD(allItems().filter(i=>i.fx===f.id&&i.d<=ym+'-31'))[0];
@@ -513,7 +516,7 @@ function renderMes(){
    ${adv>0?`<p class="hint" style="color:var(--ink)">Adelantos de sueldo de ${mn}: <b class="gold">${gs(adv)}</b> · te los descuentan del sueldo.</p>`:''}
    <div class="top small mut"><span>${inc>0?(out>inc?`Gastaste ${gs(out-inc)} más de lo que entró`:`Gastaste el ${pct(out/inc)}`):'Sin ingresos anotados'}</span><span>${inc>0&&bal>0?`Ahorrás el ${pct(bal/inc)}`:''}</span></div>
   </div>
-  <div class="card"><h2>¿En qué se va?</h2><p class="hint">Los topes por categoría se ponen en Ajustes.</p>${ex.length?ex.map(crow).join(''):'<p class="hint">Sin gastos este mes.</p>'}</div>
+  <div class="card"><h2>¿En qué se va?</h2><p class="hint">Tocá una categoría para ver cada gasto. Los topes se ponen en Ajustes.</p>${ex.length?ex.map(crow).join(''):'<p class="hint">Sin gastos este mes.</p>'}</div>
   <div class="card"><h2>Comida chatarra</h2>
    ${junk.length?`<div class="big pk" style="font-size:30px">${gs(jv)}</div><p class="hint">En ${junk.length===1?'1 compra':junk.length+' compras'}${out>0?` · el ${pct(jv/out)} de lo que gastaste`:''}.</p>`:`<p class="hint">Nada marcado como chatarra en ${mn}.</p>`}
    ${jp.length?`<p class="hint">En ${mName(prev)} fueron ${gs(jpv)}. ${jv<=jpv?'Vas por debajo.':'Ya lo pasaste.'}</p>`:''}
@@ -734,6 +737,14 @@ function paintSheet(){
     <button class="btn b-gold full" style="min-height:54px;font-size:17px" data-a="savegoal">${put?'Poner':'Sacar'}${amtVal()?' '+gs(amtVal()):''}</button>
     <button class="btn full" style="background:none;color:var(--mut)" data-a="goaledit">Editar o borrar la meta</button>
    </div>`;
+ }else if(F.k==='catdet'){
+  const its=sortD(M(F.ym).filter(i=>i.t==='out'&&i.cat===F.cat)),tot=its.reduce((a,i)=>a+toGs(i),0);
+  const dl=d=>{const x=new Date(d+'T12:00');return DIA[x.getDay()].slice(0,3)+' '+x.getDate()};
+  box.innerHTML=`<div class="shd plain"><div class="r"><h2 style="margin:0;font-size:22px">${esc(catN(F.cat))}</h2><button class="xb" data-a="close" aria-label="Cerrar">${ico('x',18)}</button></div>
+    <div class="amtd" style="font-size:40px"><span>Gs.</span>${num(tot)}</div>
+    <div class="small">${mName(F.ym).replace(/^./,c=>c.toUpperCase())} · ${its.length===1?'1 gasto':its.length+' gastos'}${its.length>1?' · promedio '+gs(Math.round(tot/its.length)):''}</div></div>
+   <div class="sbd"><p class="hint" style="margin:0">Tocá uno para corregirlo.</p><div>${its.map(i=>{const a=acc(i.acc),main=i.note&&i.note!==catN(i.cat)?esc(i.note):esc(catN(i.cat)),sub=[dl(i.d)+' '+MES[+i.d.slice(5,7)-1].slice(0,3),i.junk?'Chatarra':'',a?esc(a.n):''].filter(Boolean).join(' · ');
+     return `<button class="item" data-a="edit" data-id="${esc(i.id)}" data-ym="${i.d.slice(0,7)}"><span class="ic dday"><b>${new Date(i.d+'T12:00').getDate()}</b><small>${DIA[new Date(i.d+'T12:00').getDay()].slice(0,3)}</small></span><span class="it"><span>${main}</span><small>${sub}</small></span><span class="am out">−${money(i)}${i.cur==='USD'?`<small>≈ ${gs(toGs(i))}</small>`:''}</span></button>`}).join('')}</div></div>`;
  }else if(F.k==='confirm'){
   box.innerHTML=`<div class="shd plain"><div class="r"><h2 style="margin:0;font-size:22px">${esc(F.title)}</h2><button class="xb" data-a="close" aria-label="Cerrar">${ico('x',18)}</button></div></div>
    <div class="sbd"><p class="hint" style="color:var(--ink)">${esc(F.msg)}</p><div class="two"><button class="btn b-ghost" data-a="close">Cancelar</button><button class="btn b-pink" data-a="okconfirm">${esc(F.ok)}</button></div></div>`;
@@ -924,6 +935,7 @@ document.addEventListener('click',e=>{
  else if(a==='savegoalnew'){const n=$('#gn-n').value.trim(),t=parseNum($('#gn-t').value,'PYG');if(!n){$('#gn-err').textContent='Ponele un nombre.';return}const gid=F.gid;closeSheet();
   commit([],true,()=>{S.cfg.goals=S.cfg.goals||[];if(gid){const g=goal(gid);g.n=n;g.target=t}else S.cfg.goals.push({id:'g'+uid(),n,target:t})},gid?'Meta guardada':`Meta ${n} creada`)}
  else if(a==='goaldel'){const gid=F.gid,g=goal(gid);if(goalBal(gid)>0){$('#gn-err').textContent=`Primero sacá los ${gs(goalBal(gid))} que tiene.`;return}closeSheet();commit([],true,()=>{S.cfg.goals=S.cfg.goals.filter(x=>x.id!==gid)},`Meta ${g.n} borrada`)}
+ else if(a==='catdet')openSheet({k:'catdet',cat:id,ym:S.ym});
  else if(a==='edit'){const it=M(b.dataset.ym).find(x=>x.id===id);if(!it)return;
   if(MOVES.includes(it.t)&&it.t!=='mv'){const ym=b.dataset.ym;openSheet({k:'confirm',title:'¿Borrar este movimiento?',msg:'Se borra y los saldos vuelven a como estaban antes.',ok:'Borrar',fn:()=>commit([ym],false,()=>{S.months[ym]=M(ym).filter(x=>x.id!==id)},'Movimiento borrado')});return}
   if(it.t==='mv')openSheet({k:'mover',id:it.id,oldYm:b.dataset.ym,from:it.acc,to:it.to,amt:String(it.amt),cur:'PYG',fee:null});
